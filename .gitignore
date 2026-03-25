@@ -1,0 +1,5 @@
+.env
+**/.env
+push_out.txt
+*.pyc
+__pycache__/

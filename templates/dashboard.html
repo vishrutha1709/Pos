@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Overview{% endblock %}
+
+{% block header_actions %}
+<div style="display: flex; gap: 0.75rem;">
+    <button class="btn btn-secondary">
+        <i data-lucide="calendar" style="width: 16px; height: 16px;"></i> Today
+    </button>
+    <button class="btn btn-primary">
+        <i data-lucide="download" style="width: 16px; height: 16px;"></i> Report
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Stats Section -->
+<div class="dashboard-hero">
+    <!-- Massive Primary Stat -->
+    <div class="hero-primary-stat">
+        <span class="label">Today's Revenue</span>
+        <span class="value text-primary">₹{{ "%.2f"|format(stats.today_sales if stats else 0.00) }}</span>
+        <div style="margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem;">
+            <span class="badge badge-success">+14%</span>
+            <span class="text-muted">vs same day last week</span>
+        </div>
+    </div>
+
+    <!-- Secondary Stats -->
+    <div class="hero-secondary-stat" style="border-left: 1px solid var(--border-color); padding-left: 2rem;">
+        <span class="label">Total Products</span>
+        <span class="value">{{ stats.total_products if stats else 0 }}</span>
+    </div>
+    <div class="hero-secondary-stat" style="border-left: 1px solid var(--border-color); padding-left: 2rem;">
+        <span class="label">Pending Orders</span>
+        <span class="value">{{ stats.pending_pos if stats else 0 }}</span>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+    <!-- Sales Chart -->
+    <div class="card" style="display: flex; flex-direction: column;">
+        <div class="card-header">
+            <h2 class="card-title">Revenue Trend</h2>
+        </div>
+        <div style="flex: 1; min-height: 350px; position: relative;">
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Quick Alerts / Notifications -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Action Items</h2>
+        </div>
+        <div>
+            {% if alerts and alerts|length > 0 %}
+                {% for alert in alerts %}
+                <div style="padding: 1rem; border: 1px solid var(--border-color); margin-bottom: 0.75rem; border-radius: var(--border-radius-sm); font-size: 0.9rem; display: flex; align-items: flex-start; gap: 0.75rem; background: #FAFAFA;">
+                    <i data-lucide="triangle-alert" class="text-danger" style="width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px;"></i>
+                    <div>
+                        <strong style="display: block; color: var(--text-main);">Low Stock: {{ alert.name }}</strong>
+                        <span class="text-muted">Only {{ alert.stock_level }} left in inventory</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
+                    <i data-lucide="check-circle" style="width: 32px; height: 32px; color: var(--border-color); margin-bottom: 1rem;"></i>
+                    <p>Inbox zero.<br><small>No alerts require your attention.</small></p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('salesChart');
+        if (ctx) {
+            const salesData = {{ sales_chart_data | tojson | default('[]') }}; 
+            const labels = salesData.length > 0 ? salesData.map(d => d.date) : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const dataTotals = salesData.length > 0 ? salesData.map(d => d.total) : [1200, 3050, 1500, 4100, 2300, 5000, 4500];
+
+            new Chart(ctx, {
+                type: 'bar', // Changed to bar chart for a very sharp, flat design look
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Revenue',
+                        data: dataTotals,
+                        backgroundColor: '#000000',
+                        borderRadius: 4,
+                        hoverBackgroundColor: '#333333'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#FFFFFF',
+                            titleColor: '#000000',
+                            bodyColor: '#000000',
+                            borderColor: '#EAEAEA',
+                            borderWidth: 1,
+                            titleFont: { family: 'Inter', size: 12 },
+                            bodyFont: { family: 'Inter', size: 14, weight: 'bold' },
+                            padding: 12,
+                            displayColors: false,
+                            boxPadding: 4
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: '#F2F2F2', drawBorder: false },
+                            ticks: { font: { family: 'Inter' }, color: '#666666', callback: function(value) { return '₹' + value; } }
+                        },
+                        x: { 
+                            grid: { display: false, drawBorder: false },
+                            ticks: { font: { family: 'Inter' }, color: '#666666' }
+                        }
+                    },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
